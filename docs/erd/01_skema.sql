@@ -1,3 +1,5 @@
+-- 01_skema.sql AMAN (kelompok Ithaca). Sama dengan aman_schema.sql, ditambah DROP agar bisa dijalankan ulang.
+DROP DATABASE IF EXISTS db_aman;
 CREATE DATABASE IF NOT EXISTS db_aman;
 USE db_aman;
 
