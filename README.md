@@ -1,10 +1,12 @@
-<<<<<<< HEAD
-=======
 # Sistem Pemantauan Jaringan Pipa Distribusi Air PDAM
 
 Proyek kelompok **Ithaca** (Kelas A) untuk mata kuliah Pengembangan Aplikasi Berbasis Web (PABW), Semester Ganjil 2026/2027, Universitas Islam Indonesia.
 
 Aplikasi web untuk memantau debit dan tekanan air pada jaringan pipa distribusi PDAM, menampilkan status tiap titik pipa, dan memberi peringatan otomatis saat terjadi gangguan.
+
+## Menjalankan AMAN
+
+Buka [panduan demo PABW dan deployment SJK](docs/DEPLOYMENT.md) untuk menjalankan Apache, PHP, basis data, simulator 20 titik dan Nagios. Dashboard mengambil pembacaan dari server setiap dua detik. Gunakan alamat HTTP agar API dapat diakses.
 
 ## Proses bisnis
 
@@ -79,8 +81,3 @@ Pada demo expo, data debit dan tekanan berasal dari simulasi.
 - Cabang utama: `main`. Jangan commit langsung ke `main` setelah commit pertama.
 - Setiap pekerjaan dikerjakan di cabang sendiri (misalnya `fitur/kartu-status`), lalu digabung lewat pull request yang ditinjau minimal satu anggota lain.
 - Pesan commit singkat dan jelas, misalnya `Tambah kartu status titik pipa`.
-
-## Status
-
-Tahap kick-off (P14). Dokumen worksheet, diagram use case, dan wireframe akan dilengkapi sebelum proposal pada P17.
->>>>>>> 4bf470202b20d82dd50f1b2636783e85c637587b

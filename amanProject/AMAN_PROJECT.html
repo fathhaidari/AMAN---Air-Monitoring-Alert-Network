@@ -11,8 +11,8 @@
       name="claude:search"
       content="Dashboard AMAN (Air Monitoring &amp; Alert Network) untuk memantau status air, lengkap dengan grafik, peringatan, dan maskot air animasi."
     />
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="vendor/aman.css" />
+    <script src="vendor/chart.umd.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -31,28 +31,7 @@
           }
         } catch (e) {}
       })();
-      tailwind.config = {
-        darkMode: "class",
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['"Plus Jakarta Sans"', '"Google Sans"', "sans-serif"],
-              display: ['"Google Sans"', '"Plus Jakarta Sans"', "sans-serif"],
-              mono: [
-                '"JetBrains Mono"',
-                "ui-monospace",
-                "SFMono-Regular",
-                "monospace",
-              ],
-            },
-            colors: {
-              ink: "#1E222B",
-              surface: "#F8F9FA",
-              line: "#EBEDF0",
-            },
-          },
-        },
-      };
+
     </script>
     <style>
       body {
@@ -2074,21 +2053,19 @@
     </style>
     <link
       rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin=""
+      href="vendor/leaflet.css"
+
     />
     <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""
+      src="vendor/leaflet.js"
+
     ></script>
     <link
       rel="stylesheet"
-      href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      href="vendor/maplibre-gl.css"
     />
-    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+    <script src="vendor/maplibre-gl.js"></script>
+    <script src="vendor/leaflet-maplibre-gl.js"></script>
   </head>
   <body class="min-h-screen bg-[#F4F5F7] text-[#1E222B] overflow-x-hidden">
     <div
@@ -2565,7 +2542,16 @@
           <!-- TAB 1: DASHBOARD REAL-TIME                                    -->
           <!-- =============================================================== -->
           <section id="tab-overview" class="tab-panel space-y-6">
-            <!-- Telemetry Freshness & Quick Shortcuts Strip -->
+            <form id="demo-controls" class="flex flex-wrap items-center gap-3 p-3 bg-white rounded-xl border text-xs">
+              <strong>Simulasi server</strong>
+              <select id="demo-node" aria-label="Titik simulasi" class="max-w-full border rounded-lg p-2"></select>
+              <select id="demo-mode" aria-label="Skenario" class="border rounded-lg p-2">
+                <option value="normal">Normal</option><option value="warning">Waspada</option>
+                <option value="leak">Kebocoran</option><option value="surge">Lonjakan debit</option>
+              </select>
+              <button class="bg-slate-900 text-white px-4 py-2 rounded-lg">Terapkan</button>
+              <span id="demo-current" aria-live="polite"></span>
+            </form>
             <div
               id="aman-ops-strip"
               class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-[#EBEDF0] bg-[#F8F9FA] text-xs"
@@ -3427,8 +3413,10 @@
               </div>
 
               <form id="threshold-config-form" class="space-y-4">
+                <select id="limit-node" class="border rounded-lg p-2 text-xs max-w-full" aria-label="Titik ambang batas"></select>
+                <p class="text-xs">Di luar batas normal → Waspada. Melewati batas kritis, debit di bawah 50% minimum atau tekanan di atas 120% maksimum → Bermasalah (Bahaya).</p>
                 <div
-                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
                 >
                   <div
                     class="p-3 rounded-xl bg-[#F8F9FA] border border-[#EBEDF0]"
@@ -3468,7 +3456,7 @@
                     <label
                       for="th-flow-warn"
                       class="block text-[11px] font-medium text-[#646D7C] mb-1"
-                      >Debit Waspada (L/s)</label
+                      >Debit Kritis (L/s)</label
                     >
                     <input
                       id="th-flow-warn"
@@ -3500,7 +3488,7 @@
                     <label
                       for="th-press-warn"
                       class="block text-[11px] font-medium text-[#646D7C] mb-1"
-                      >Tekanan Waspada (bar)</label
+                      >Tekanan Kritis (bar)</label
                     >
                     <input
                       id="th-press-warn"
@@ -3510,6 +3498,7 @@
                       class="w-full px-2.5 py-1.5 rounded-lg border border-[#EBEDF0] bg-white text-xs font-mono font-semibold"
                     />
                   </div>
+                  <label class="text-xs">Tekanan Maks (bar)<input id="th-press-max" type="number" min="0" step="0.1" required class="w-full border rounded-lg p-2"></label>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -3590,10 +3579,12 @@
                     Riwayat Debit &amp; Tekanan
                   </h3>
                   <p class="text-xs text-[#8A94A6]">
-                    Analisis tren historis jaringan Hargobinangun
+                    <span id="history-info" role="status"></span>
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                  <select id="history-node" class="max-w-full border rounded-lg p-2 text-xs" aria-label="Lokasi riwayat"></select>
+                  <button id="history-refresh" class="text-xs underline">Perbarui</button>
                   <select
                     id="history-range-select"
                     class="px-3 py-1.5 rounded-lg border border-[#EBEDF0] bg-[#F8F9FA] text-xs font-medium text-[#1E222B] focus:outline-none"
@@ -4033,398 +4024,36 @@
           }
         }
 
-        const STORAGE_KEY = "aman_pdam_complaints_v3";
+        const DEFAULT_THRESHOLDS = {flowNormalMin:2,flowNormalMax:24,flowWarn:34,pressNormalMin:2.2,pressNormalMax:8.5,pressWarnMin:1.3};
+        const byId = id => document.getElementById(id);
+        const fields = {flowNormalMin:"th-flow-min",flowNormalMax:"th-flow-max",flowWarn:"th-flow-warn",
+          pressNormalMin:"th-press-min",pressNormalMax:"th-press-max",pressWarnMin:"th-press-warn"};
 
-        const DEFAULT_THRESHOLDS = {
-          flowNormalMin: 2.0,
-          flowNormalMax: 24.0,
-          flowWarn: 24.0,
-          pressNormalMin: 2.2,
-          pressNormalMax: 8.5,
-          pressWarnMin: 2.2,
-        };
-
-        const NODES_SEED = [
-          {
-            id: "AMAN-01",
-            name: "Reservoir Utama Kaliurang",
-            dusun: "Dusun Kaliurang Timur",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 19.4,
-            basePressure: 4.8,
-            solarPct: 96,
-            riskBase: 28,
-            factor: "Stasiun hulu utama lereng atas",
-            action: "Pemantauan rutin & kalibrasi berkala.",
-          },
-          {
-            id: "AMAN-02",
-            name: "Jalur Induk KM 18 Barat",
-            dusun: "Dusun Kaliurang Barat",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 17.8,
-            basePressure: 4.3,
-            solarPct: 92,
-            riskBase: 64,
-            factor: "Fluktuasi tekanan sore & riwayat rembesan bahu jalan",
-            action: "Inspeksi katup isolasi & uji kebocoran malam hari.",
-          },
-          {
-            id: "AMAN-03",
-            name: "Percabangan Utama Boyong",
-            dusun: "Dusun Boyong",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 16.2,
-            basePressure: 3.9,
-            solarPct: 89,
-            riskBase: 52,
-            factor: "Variasi debit musiman kawasan wisata/lereng",
-            action: "Cek stabilitas regulator tekanan distribusi.",
-          },
-          {
-            id: "AMAN-04",
-            name: "Distribusi Induk Boyong Atas",
-            dusun: "Dusun Boyong",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 14.9,
-            basePressure: 3.5,
-            solarPct: 94,
-            riskBase: 74,
-            factor: "Tekanan drop saat jam puncak & keluhan warga sekitar",
-            action:
-              "Prioritas patroli lapangan & pemeriksaan sambungan cabang.",
-          },
-          {
-            id: "AMAN-05",
-            name: "Jalur Induk Ngepring",
-            dusun: "Dusun Ngepring",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 15.6,
-            basePressure: 4.1,
-            solarPct: 91,
-            riskBase: 41,
-            factor: "Aliran relatif stabil dengan sedikit variasi pagi",
-            action: "Pantau tren debit pagi dan sore hari.",
-          },
-          {
-            id: "AMAN-06",
-            name: "Simpang Induk Ngandong",
-            dusun: "Dusun Ngandong",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 16.8,
-            basePressure: 4.0,
-            solarPct: 88,
-            riskBase: 58,
-            factor: "Pertemuan jalur distribusi dengan elevasi menurun",
-            action: "Evaluasi selisih debit masuk-keluar zona.",
-          },
-          {
-            id: "AMAN-07",
-            name: "Induk Bantarjo Utara",
-            dusun: "Dusun Bantarjo",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 14.2,
-            basePressure: 3.7,
-            solarPct: 95,
-            riskBase: 46,
-            factor: "Kontur tanah berpasir di sekitar saluran irigasi",
-            action: "Periksa kekedapan joint pipa pada titik rawan.",
-          },
-          {
-            id: "AMAN-08",
-            name: "Induk Hargobinangun Tengah",
-            dusun: "Dusun Hargobinangun",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 18.1,
-            basePressure: 4.4,
-            solarPct: 93,
-            riskBase: 35,
-            factor: "Jalur distribusi utama padat pelanggan",
-            action: "Jaga tekanan tetap di atas batas normal minimum.",
-          },
-          {
-            id: "AMAN-09",
-            name: "Induk Jetis Sumur",
-            dusun: "Dusun Jetis Sumur",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 13.7,
-            basePressure: 3.6,
-            solarPct: 90,
-            riskBase: 61,
-            factor: "Penurunan tekanan sesaat saat jam puncak pagi",
-            action: "Jadwalkan balancing katup distribusi wilayah selatan.",
-          },
-          {
-            id: "AMAN-10",
-            name: "Induk Kaliurang Selatan",
-            dusun: "Dusun Kaliurang Selatan",
-            pipeType: "DN100",
-            sensorDesc: "Flowmeter Elektromagnetik DN100 + 0–1,2 MPa",
-            baseFlow: 15.4,
-            basePressure: 4.2,
-            solarPct: 97,
-            riskBase: 31,
-            factor: "Performa node & catu daya surya sangat stabil",
-            action: "Pemeliharaan preventif standar per kuartal.",
-          },
-          {
-            id: "AMAN-11",
-            name: "Cabang RT 01 Kaliurang Timur",
-            dusun: "Dusun Kaliurang Timur",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 5.4,
-            basePressure: 3.4,
-            solarPct: 87,
-            riskBase: 34,
-            factor: "Pipa cabang berdiameter DN50 pemukiman",
-            action: "Pantau lonjakan debit mendadak.",
-          },
-          {
-            id: "AMAN-12",
-            name: "Cabang RT 02 Kaliurang Barat",
-            dusun: "Dusun Kaliurang Barat",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 4.9,
-            basePressure: 3.1,
-            solarPct: 86,
-            riskBase: 71,
-            factor: "Pipa cabang DN50 rawan penurunan tekanan",
-            action: "Cek kebocoran dinas/cabang & katup servis.",
-          },
-          {
-            id: "AMAN-13",
-            name: "Cabang RT 02 Ngandong",
-            dusun: "Dusun Ngandong",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 6.1,
-            basePressure: 3.3,
-            solarPct: 90,
-            riskBase: 55,
-            factor: "Pemakaian rumah tangga meningkat pagi & sore",
-            action: "Verifikasi keluhan tekanan lemah warga.",
-          },
-          {
-            id: "AMAN-14",
-            name: "Cabang RT 04 Bantarjo",
-            dusun: "Dusun Bantarjo",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 5.8,
-            basePressure: 3.0,
-            solarPct: 85,
-            riskBase: 78,
-            factor: "Riwayat rembesan & tekanan turun di ujung cabang",
-            action: "Prioritas pemeriksaan fisik pipa cabang & sambungan.",
-          },
-          {
-            id: "AMAN-15",
-            name: "Cabang RT 01 Hargobinangun",
-            dusun: "Dusun Hargobinangun",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 6.5,
-            basePressure: 3.5,
-            solarPct: 92,
-            riskBase: 29,
-            factor: "Aliran cabang stabil dengan riwayat gangguan rendah",
-            action: "Pertahankan jadwal pemantauan normal.",
-          },
-          {
-            id: "AMAN-16",
-            name: "Cabang RT 02 Jetis Sumur",
-            dusun: "Dusun Jetis Sumur",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 4.6,
-            basePressure: 2.9,
-            solarPct: 88,
-            riskBase: 67,
-            factor: "Pipa cabang ujung rawan drop tekanan saat puncak",
-            action: "Periksa bukaan katup cabang & potensi sumbatan.",
-          },
-          {
-            id: "AMAN-17",
-            name: "Cabang RT 01 Ngepring",
-            dusun: "Dusun Ngepring",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 5.2,
-            basePressure: 3.2,
-            solarPct: 91,
-            riskBase: 38,
-            factor: "Kondisi aliran cukup stabil",
-            action: "Pantau anomali debit malam hari.",
-          },
-          {
-            id: "AMAN-18",
-            name: "Cabang RT 03 Boyong",
-            dusun: "Dusun Boyong",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 5.7,
-            basePressure: 3.1,
-            solarPct: 84,
-            riskBase: 62,
-            factor: "Kenaikan beban distribusi akhir pekan/libur",
-            action: "Siagakan petugas unit Pakem/Kaliurang.",
-          },
-          {
-            id: "AMAN-19",
-            name: "Cabang RT 02 Kaliurang Selatan",
-            dusun: "Dusun Kaliurang Selatan",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 5.0,
-            basePressure: 3.3,
-            solarPct: 93,
-            riskBase: 26,
-            factor: "Tekanan & debit berada pada rentang aman",
-            action: "Pemantauan berkala otomatis.",
-          },
-          {
-            id: "AMAN-20",
-            name: "Cabang RT 04 Hargobinangun",
-            dusun: "Dusun Hargobinangun",
-            pipeType: "DN50",
-            sensorDesc: "Flowmeter Turbin/Hall DN50 S304 + 0–1,2 MPa",
-            baseFlow: 6.3,
-            basePressure: 3.4,
-            solarPct: 90,
-            riskBase: 49,
-            factor: "Variasi debit cabang saat jam distribusi utama",
-            action: "Pantau lonjakan debit berlebih.",
-          },
-        ];
-
-        const DEFAULT_COMPLAINTS = [
-          {
-            id: "KLH-2026-101",
-            reporter: "Hendra Wijaya",
-            dusun: "Dusun Boyong (RT 03/RW 06)",
-            contact: "0813-2890-4412",
-            nearestNode: "AMAN-04",
-            category: "Tekanan Lemah",
-            description:
-              "Tekanan air di rumah turun sejak pukul 06.15 WIB, kran lantai atas tidak mengalir lancar.",
-            receivedAt: "Hari ini, 06:42 WIB",
-            status: "Sedang Ditangani",
-            responses: [
-              {
-                operator: "Operator Unit Pakem/Kaliurang",
-                statusSet: "Sedang Ditangani",
-                note: "Data node AMAN-04 menunjukkan tekanan turun. Regu lapangan ditugaskan mengecek katup distribusi Boyong.",
-                time: "Hari ini, 06:55 WIB",
-              },
-            ],
-          },
-          {
-            id: "KLH-2026-102",
-            reporter: "Siti Aminah",
-            dusun: "Dusun Bantarjo (RT 04/RW 11)",
-            contact: "0857-4321-8890",
-            nearestNode: "AMAN-14",
-            category: "Indikasi Kebocoran Pipa",
-            description:
-              "Terlihat rembesan air bersih di sisi jalan dekat saluran irigasi Bantarjo.",
-            receivedAt: "Hari ini, 08:15 WIB",
-            status: "Menunggu Respons",
-            responses: [],
-          },
-          {
-            id: "KLH-2026-103",
-            reporter: "Prasetyo Nugroho",
-            dusun: "Dusun Hargobinangun (RT 01/RW 02)",
-            contact: "0821-3677-1902",
-            nearestNode: "AMAN-15",
-            category: "Aliran Terganggu",
-            description:
-              "Aliran sempat tersendat kemarin sore, namun sekarang aliran sudah kembali normal.",
-            receivedAt: "Kemarin, 17:20 WIB",
-            status: "Selesai",
-            responses: [
-              {
-                operator: "Admin Pelayanan PDAM",
-                statusSet: "Selesai",
-                note: "Pengecekan katup cabang AMAN-15 selesai dan tekanan kembali stabil.",
-                time: "Kemarin, 18:15 WIB",
-              },
-            ],
-          },
-        ];
-
-        const INCOMING_POOL = [
-          {
-            reporter: "Wahyu Kurniawan",
-            dusun: "Dusun Ngandong (RT 02/RW 08)",
-            contact: "0812-2788-3310",
-            nearestNode: "AMAN-13",
-            category: "Tekanan Lemah",
-            description:
-              "Aliran air di meteran rumah melemah sejak pagi, pengisian bak lebih lambat dari biasanya.",
-          },
-          {
-            reporter: "Rahmawati Putri",
-            dusun: "Dusun Kaliurang Barat (RT 01/RW 04)",
-            contact: "0856-4109-5521",
-            nearestNode: "AMAN-02",
-            category: "Indikasi Kebocoran Pipa",
-            description:
-              "Ada genangan air bersih di dekat jalur pipa induk KM 18, mohon segera diperiksa petugas.",
-          },
-          {
-            reporter: "Joko Susilo",
-            dusun: "Dusun Jetis Sumur (RT 02/RW 14)",
-            contact: "0878-3912-6640",
-            nearestNode: "AMAN-16",
-            category: "Aliran Mati / Mengecil",
-            description:
-              "Air di jalur RT 02 Jetis Sumur mengecil drastis sejak 20 menit yang lalu.",
-          },
-        ];
-
-        let memoryStore = null;
-        function loadSavedComplaints() {
-          try {
-            const raw = window.localStorage.getItem(STORAGE_KEY);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed) && parsed.length) return parsed;
-            }
-          } catch (_err) {
-            if (Array.isArray(memoryStore) && memoryStore.length)
-              return memoryStore;
-          }
-          return DEFAULT_COMPLAINTS.map((c) => ({
-            ...c,
-            responses: [...(c.responses || [])],
-          }));
+        async function api(action, body) {
+          const response = await fetch("api/index.php?action="+action, {
+            cache:"no-store", signal:AbortSignal.timeout?.(8000),
+            ...(body ? {method:"POST",headers:{"Content-Type":"application/json","X-AMAN":"dashboard"},body:JSON.stringify(body)} : {})
+          });
+          const data = await response.json();
+          if (!response.ok) throw Error(data.error || "Permintaan gagal");
+          return data;
         }
 
-        function persistComplaints(list) {
-          memoryStore = list;
+        async function save(action, body) {
           try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-          } catch (_err) {
-            // Ignore storage restrictions
+            await api(action,body);
+            await refresh();
+            showToast("Perubahan tersimpan di server.", "success");
+            return true;
+          } catch (error) {
+            showToast(error.message,"error");
+            return false;
           }
         }
 
         const state = {
           activeTab: "overview",
           isStreaming: true,
-          isAutoComplaint: true,
           scenario: "normal",
           statusFilter: "ALL",
           pipeFilter: "ALL",
@@ -4442,8 +4071,6 @@
           complaints: [],
           rtSeries: { labels: [], flow: [], pressure: [] },
           streamInterval: null,
-          complaintInterval: null,
-          complaintCounter: 104,
         };
 
         let charts = {
@@ -4514,246 +4141,55 @@
           }
         }
 
-        function classifyNode(flow, pressure, th = state.thresholds) {
-          const critFlow = Math.max(th.flowWarn + 10, 34.0);
-          const critPress = Math.max(0.5, th.pressWarnMin - 0.9);
-          if (pressure < critPress || flow > critFlow) {
-            return "Bermasalah";
-          }
-          if (
-            pressure < th.pressWarnMin ||
-            flow > th.flowWarn ||
-            flow < th.flowNormalMin
-          ) {
-            return "Waspada";
-          }
-          return "Normal";
+        let revision = 0;
+        function connection(message, ok=false) {
+          byId("aman-last-sync").textContent = message;
+          byId("aman-sync-dot").style.backgroundColor = ok ? "#059669" : "#dc2626";
+          byId("server-warning").hidden = ok || !state.isStreaming;
+          byId("server-warning").textContent = message;
         }
 
-        // Variasi sampel: beberapa node sengaja berada di kondisi Waspada / Kritis agar semua maskot terlihat.
-        const SAMPLE_VARIATION = {
-          "AMAN-04": {
-            dPress: -1.6,
-            reason:
-              "Tekanan turun di bawah ambang batas normal (sampel Waspada).",
-          },
-          "AMAN-12": {
-            dPress: -1.3,
-            reason:
-              "Tekanan cabang melemah di bawah batas normal (sampel Waspada).",
-          },
-          "AMAN-09": {
-            dFlow: 12,
-            reason:
-              "Debit mendekati batas atas dan melampaui batas waspada (sampel Waspada).",
-          },
-          "AMAN-14": {
-            dFlow: 3.5,
-            dPress: -2.2,
-            reason:
-              "Tekanan jatuh drastis di ujung cabang, indikasi gangguan serius (sampel Kritis).",
-          },
-        };
-
-        // Titik bocor simulasi: f = kenaikan debit, p = penurunan tekanan (rasio dari nilai dasar)
-        const SIM_LEAKS = {
-          "AMAN-05": { f: 0.45, p: 0.4 },
-          "AMAN-07": { f: 0.3, p: 0.25 },
-          "AMAN-18": { f: 0.2, p: 0.18 },
-        };
-
-        function createInitialNodes() {
-          return NODES_SEED.map((seed) => {
-            const lk = SIM_LEAKS[seed.id];
-            const sv = lk
-              ? {
-                  dFlow: seed.baseFlow * lk.f,
-                  dPress: -seed.basePressure * lk.p,
-                  reason: "Debit naik dan tekanan turun (indikasi kebocoran).",
-                }
-              : SAMPLE_VARIATION[seed.id] || {};
-            const flow = Number(
-              (
-                seed.baseFlow +
-                (sv.dFlow || 0) +
-                (Math.random() - 0.5) * 0.8
-              ).toFixed(2),
-            );
-            const pressure = Number(
-              (
-                seed.basePressure +
-                (sv.dPress || 0) +
-                (Math.random() - 0.5) * 0.16
-              ).toFixed(2),
-            );
-            const pressureMpa = Number((pressure * 0.1).toFixed(3));
-            const status = classifyNode(flow, pressure);
-            state.nodeHistories[seed.id] = [flow];
-            return {
-              ...seed,
-              flow,
-              pressure,
-              pressureMpa,
-              status,
-              lastUpdated: nowWIB(),
-              reason:
-                sv.reason ||
-                "Aliran dalam batas normal jaringan Hargobinangun.",
-            };
-          });
-        }
-
-        function stepSimulation(forcedScenario = null) {
-          if (forcedScenario) {
-            state.scenario = forcedScenario;
-            state.fixed = {};
+        async function refresh() {
+          const request = ++revision;
+          let data;
+          try {
+            data = await api("dashboard");
+          } catch (error) {
+            if(request === revision) connection("Server tidak terhubung. Data belum diperbarui.");
+            return false;
           }
-          const tStr = nowWIB();
-          const checkedNow = Date.now();
-          state.nodes.forEach((n) => {
-            lastChecked[n.id] = checkedNow;
-          });
-
-          state.nodes = state.nodes.map((node, idx) => {
-            let dFlow =
-              (Math.random() - 0.5) * (node.pipeType === "DN100" ? 1.4 : 0.6);
-            let dPress = (Math.random() - 0.5) * 0.18;
-            const done = !!(state.fixed && state.fixed[node.id]);
-            const sv = done ? {} : SAMPLE_VARIATION[node.id] || {};
-            dFlow += sv.dFlow || 0;
-            dPress += sv.dPress || 0;
-            let reason = sv.reason || "Operasi normal sesuai profil jaringan.";
-
-            const leak = done ? null : SIM_LEAKS[node.id];
-            if (leak) {
-              const wave = 1 + 0.2 * Math.sin(Date.now() / 5000 + idx);
-              dFlow += node.baseFlow * leak.f * wave;
-              dPress -= node.basePressure * leak.p * wave;
-              reason = "Debit naik dan tekanan turun (indikasi kebocoran).";
-            }
-
-            if (state.scenario === "leak") {
-              if ([1, 3, 11, 13].includes(idx)) {
-                dFlow += node.pipeType === "DN100" ? 11.5 : 3.4;
-                dPress -= 2.4;
-                reason =
-                  "Penurunan tekanan signifikan & kenaikan debit (indikasi kebocoran).";
-              } else if ([5, 15].includes(idx)) {
-                dPress -= 1.3;
-                reason = "Tekanan turun di bawah ambang batas normal.";
-              }
-            } else if (state.scenario === "surge") {
-              if ([0, 2, 6, 19].includes(idx)) {
-                dFlow += node.pipeType === "DN100" ? 13.5 : 4.2;
-                dPress -= 0.75;
-                reason = "Lonjakan debit aliran melampaui batas aman.";
-              } else if ([4, 12].includes(idx)) {
-                dFlow += node.pipeType === "DN100" ? 4.5 : 1.5;
-                reason = "Debit mendekati batas waspada.";
-              }
-            }
-
-            const nextFlow = Number(
-              Math.max(
-                0.5,
-                node.flow * 0.35 + (node.baseFlow + dFlow) * 0.65,
-              ).toFixed(2),
-            );
-            const nextPress = Number(
-              Math.max(
-                0.3,
-                Math.min(
-                  11.0,
-                  node.pressure * 0.35 + (node.basePressure + dPress) * 0.65,
-                ),
-              ).toFixed(2),
-            );
-            const nextMpa = Number((nextPress * 0.1).toFixed(3));
-            const status = classifyNode(nextFlow, nextPress);
-
-            if (!state.nodeHistories[node.id])
-              state.nodeHistories[node.id] = [];
-            state.nodeHistories[node.id].push(nextFlow);
-            if (state.nodeHistories[node.id].length > 10)
-              state.nodeHistories[node.id].shift();
-
-            return {
-              ...node,
-              flow: nextFlow,
-              pressure: nextPress,
-              pressureMpa: nextMpa,
-              status,
-              reason,
-              lastUpdated: tStr,
-            };
-          });
-
-          syncAlerts();
-          pushRtPoint();
+          if(request !== revision) return false;
+          const first = !state.nodes.length;
+          const changed = data.nodes.some((n,i)=>n.sampleId!==state.nodes[i]?.sampleId);
+          for (const [i,n] of data.nodes.entries()) {
+            lastChecked[n.id] = n.ts*1000;
+            const hist = state.nodeHistories[n.id] ||= [];
+            if(n.sampleId!==state.nodes[i]?.sampleId) hist.push(n.flow);
+            if(hist.length>10) hist.shift();
+          }
+          Object.assign(state,{nodes:data.nodes,alerts:data.alerts,complaints:data.complaints});
+          if(first) {
+            populateNodeSelectDropdown();
+            for(const id of ["demo-node","history-node","limit-node"])
+              for(const n of state.nodes) byId(id).add(new Option(n.id+" — "+n.name,n.id));
+            syncThresholdInputs();
+            initRealtimeCharts();
+          }
+          const oldest = Math.min(...state.nodes.map(n=>n.ts));
+          const stale = data.now-oldest>12;
+          connection(stale?"Telemetri terlambat. Periksa simulator.":state.isStreaming?
+            "Sampel • "+new Date(oldest*1000).toLocaleTimeString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB":"Dijeda",!stale);
+          showMode();
+          if(changed) pushRtPoint();
           renderAll();
+          return true;
         }
 
-        function calibrateSelectedNode(nodeId) {
-          const node = state.nodes.find((n) => n.id === nodeId);
-          if (!node) return;
-          node.flow = Number(node.baseFlow.toFixed(2));
-          node.pressure = Number(node.basePressure.toFixed(2));
-          node.pressureMpa = Number((node.pressure * 0.1).toFixed(3));
-          node.solarPct = Math.min(100, node.solarPct + 2);
-          node.status = classifyNode(node.flow, node.pressure);
-          node.lastUpdated = nowWIB();
-          node.reason = "Kalibrasi sensor & sinkronisasi baseline selesai.";
-          syncAlerts();
-          renderAll();
-          showToast(`Kalibrasi ${node.id} selesai.`, "success");
-        }
-
-        function syncAlerts() {
-          const tStr = nowWIB();
-          state.nodes.forEach((n) => {
-            if (
-              n.status === "Normal" &&
-              (n.flow - n.baseFlow) / n.baseFlow > 0.1 &&
-              (n.basePressure - n.pressure) / n.basePressure > 0.1
-            )
-              n.status = "Waspada";
-          });
-          state.nodes.forEach((node) => {
-            if (node.status === "Normal") {
-              state.alerts.forEach((a) => {
-                if (a.nodeId === node.id && a.state === "Ditangani")
-                  a.closed = true;
-              });
-            }
-            if (node.status === "Waspada" || node.status === "Bermasalah") {
-              const openAlert = state.alerts.find(
-                (a) => a.nodeId === node.id && !a.closed,
-              );
-              const detail = `Debit ${node.flow} L/s (batas ${state.thresholds.flowWarn} L/s) • Tekanan ${node.pressure} bar / ${node.pressureMpa} MPa (min ${state.thresholds.pressWarnMin} bar)`;
-
-              if (openAlert) {
-                openAlert.severity = node.status;
-                openAlert.detail = detail;
-                openAlert.updatedAt = tStr;
-              } else {
-                state.alerts.unshift({
-                  id: `ALT-${node.id}-${Math.floor(100 + Math.random() * 900)}`,
-                  nodeId: node.id,
-                  nodeName: node.name,
-                  dusun: node.dusun,
-                  severity: node.status,
-                  detail,
-                  state: "Aktif",
-                  createdAt: tStr,
-                  updatedAt: tStr,
-                });
-              }
-            }
-          });
-
-          if (state.alerts.length > 35) {
-            state.alerts = state.alerts.slice(0, 35);
-          }
+        function showMode(){
+          const node = state.nodes.find(n=>n.id===byId("demo-node").value);
+          if(!node) return;
+          state.scenario = node.mode;
+          byId("demo-current").textContent = "Aktif • "+byId("demo-mode").querySelector('[value="'+node.mode+'"]').textContent+" / "+node.status;
         }
 
         function pushRtPoint() {
@@ -4782,7 +4218,11 @@
             pVal = found.pressure;
           }
 
-          state.rtSeries.labels.push(nowWIB().replace(" WIB", ""));
+          const latest = selVal==="AVG" ? state.nodes.reduce((a,b)=>a.sampleId>b.sampleId?a:b)
+            : state.nodes.find(n=>n.id===selVal) || state.nodes[0];
+          if(state.rtSeries.latest===latest.sampleId) return;
+          state.rtSeries.latest=latest.sampleId;
+          state.rtSeries.labels.push(latest.lastUpdated.replace(" WIB",""));
           state.rtSeries.flow.push(fVal);
           state.rtSeries.pressure.push(pVal);
 
@@ -4827,7 +4267,7 @@
             const mapSc = {
               normal: "Normal",
               leak: "Potensi Kebocoran",
-              surge: "Lonjakan Debit",
+              warning: "Waspada", surge: "Lonjakan Debit",
             };
             scLabel.textContent = mapSc[state.scenario] || "Normal";
           }
@@ -5289,7 +4729,12 @@
             .addTo(nmMap);
 
           // Peta dasar asli
-          nmDrawBase(nmMap);
+          try {
+            nmDrawBase(nmMap);
+          } catch (error) {
+            if (notice) notice.hidden=false;
+            console.warn("Peta dasar tidak tersedia",error);
+          }
 
           // Pipa: tepi putih, inti biru, dan titik air yang mengalir
           const toLL = (list) => list.map(nmPt);
@@ -5513,7 +4958,7 @@
             el.dataset.state = n.status;
             el.setAttribute(
               "aria-label",
-              `${n.id} ${n.name}, status ${n.status}`,
+              `${n.id} ${amanTeks(n.name)}, status ${n.status}`,
             );
             el.classList.toggle("is-selected", n.id === state.selectedNodeId);
             el.classList.toggle("is-dim", filtering && !visible.has(n.id));
@@ -5552,7 +4997,8 @@
         }
 
         function renderNodesGrid() {
-          updateNodesMap();
+          try { updateNodesMap(); }
+          catch (error) { console.warn("Peta tidak tersedia",error); }
           const grid = document.getElementById("nodes-card-grid");
           if (!grid) return;
           const list = getFilteredNodes();
@@ -5579,8 +5025,8 @@
                   <span class="font-mono text-xs font-bold text-[#1E222B]">${node.id}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadgeClass(node.status)}">${node.status}</span>
                 </div>
-                <p class="text-xs font-semibold text-[#1E222B] mt-1 truncate">${node.name}</p>
-                <p class="text-[11px] text-[#8A94A6] truncate">${node.dusun} • ${node.pipeType}</p>
+                <p class="text-xs font-semibold text-[#1E222B] mt-1 truncate">${amanTeks(node.name)}</p>
+                <p class="text-[11px] text-[#8A94A6] truncate">${amanTeks(node.dusun)} • ${node.pipeType}</p>
               </div>
 
               <div class="pt-2 border-t border-[#F1F3F6] flex items-center justify-between gap-2">
@@ -6415,7 +5861,7 @@
         })();
 
         // Pengecekan node: waktu terakhir dicek disimpan per node.
-        // Untuk sistem nyata, ganti stepSimulation() dengan permintaan data terbaru ke gateway/sensor.
+
         // Setiap siklus telemetri (3 detik) memperbarui waktu cek semua node secara otomatis.
         const pageLoadedAt = Date.now();
         const lastChecked = {};
@@ -6446,11 +5892,10 @@
             btn.disabled = true;
             btn.textContent = "Mengecek…";
           }
-          setTimeout(() => {
-            stepSimulation();
-            renderNodeDetailPanel();
-            showToast(`Node ${nodeId} dicek ulang.`, "success");
-          }, 500);
+          refresh().then(ok=>{
+            if(btn) btn.disabled=false;
+            if(ok) showToast("Pembacaan terbaru diambil.","success");
+          });
         }
 
         function renderNodeDetailPanel() {
@@ -6485,8 +5930,8 @@
           <div class="flex items-start justify-between gap-2 pb-3.5 border-b border-[#EBEDF0]">
             <div>
               <span class="font-mono text-[11px] font-medium text-[#8A94A6] uppercase tracking-wide">${node.id} • ${node.pipeType}</span>
-              <h4 class="font-display font-bold text-base text-[#1E222B] mt-1 leading-snug">${node.name}</h4>
-              <p class="text-xs text-[#7C8594] mt-0.5">${node.dusun}</p>
+              <h4 class="font-display font-bold text-base text-[#1E222B] mt-1 leading-snug">${amanTeks(node.name)}</h4>
+              <p class="text-xs text-[#7C8594] mt-0.5">${amanTeks(node.dusun)}</p>
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${badgeCls}">${node.status}</span>
           </div>
@@ -6508,7 +5953,7 @@
             <p><strong class="font-semibold text-[#1E222B]">Sensor:</strong> ${node.sensorDesc}</p>
             <p><strong class="font-semibold text-[#1E222B]">Catu Daya Surya:</strong> ${node.solarPct}% (IP65 + 20W)</p>
             <p><strong class="font-semibold text-[#1E222B]">Update:</strong> <span class="font-mono text-[#646D7C]">${node.lastUpdated}</span></p>
-            <p class="text-xs text-[#7C8594] pt-2 border-t border-[#F1F3F6]">${node.reason}</p>
+            <p class="text-xs text-[#7C8594] pt-2 border-t border-[#F1F3F6]">${amanTeks(node.reason)}</p>
           </div>
         `;
 
@@ -6564,8 +6009,8 @@
           <tr class="hover:bg-[#F8F9FA] transition ${node.id === state.selectedNodeId ? "bg-[#F8F9FA]" : ""}">
             <td class="py-2.5 px-3.5 font-mono font-semibold text-[#1E222B] whitespace-nowrap">${node.id}</td>
             <td class="py-2.5 px-3.5 text-[#4B5563] whitespace-nowrap">
-              <span class="font-medium text-[#1E222B]">${node.dusun}</span>
-              <span class="text-[#9BA3B0] text-[11px] ml-1.5">(${node.name})</span>
+              <span class="font-medium text-[#1E222B]">${amanTeks(node.dusun)}</span>
+              <span class="text-[#9BA3B0] text-[11px] ml-1.5">(${amanTeks(node.name)})</span>
             </td>
             <td class="py-2.5 px-3.5 text-[#646D7C] whitespace-nowrap">${node.pipeType}</td>
             <td class="py-2.5 px-3.5 font-mono font-semibold text-[#1E222B] whitespace-nowrap">${node.flow} L/s</td>
@@ -6677,21 +6122,6 @@
           const drop = n ? (n.basePressure - n.pressure) / n.basePressure : 0;
           const isLeak = !!n && loss / n.baseFlow > 0.1 && drop > 0.1;
 
-          // Node bocor: gambar pola normal -> debit melonjak / tekanan jatuh
-          const shape = (data, base, now) =>
-            data.map((_, i) => {
-              const t = Math.min(
-                1,
-                Math.max(0, (i / Math.max(1, data.length - 1) - 0.3) / 0.4),
-              );
-              return Number(
-                (
-                  base +
-                  (now - base) * t * t * (3 - 2 * t) +
-                  Math.sin(i * 2.3) * base * 0.012
-                ).toFixed(2),
-              );
-            });
 
           const apply = (chart, data, color) => {
             const ds = chart.data.datasets[0];
@@ -6720,24 +6150,14 @@
                 : "#fde68a"
               : "";
           };
-          // label waktu awal dibuat berurutan (selang 3 detik)
-          const lb = state.rtSeries.labels;
-          if (lb.length > 1 && new Set(lb).size < lb.length) {
-            const now = Date.now();
-            state.rtSeries.labels = lb.map((_, i) =>
-              new Date(now - (lb.length - 1 - i) * 3000).toLocaleTimeString(
-                "id-ID",
-                { timeZone: "Asia/Jakarta", hour12: false },
-              ),
-            );
-          }
+
           [charts.rtFlow, charts.rtPressure].forEach((c) => {
             c.options.scales.y.beginAtZero = false;
             c.options.scales.y.grace = "15%";
             delete c.options.scales.y.min;
           });
           const limit = state.rtSeries.labels.map(
-            () => state.thresholds.pressWarnMin,
+            () => n?.thresholds.pressNormalMin ?? null,
           );
           charts.rtPressure.data.datasets[1] = {
             label: "Batas minimum",
@@ -6748,18 +6168,8 @@
             pointRadius: 0,
             fill: false,
           };
-          apply(
-            charts.rtFlow,
-            isLeak
-              ? shape(state.rtSeries.flow, n.baseFlow, n.flow)
-              : [...state.rtSeries.flow],
-          );
-          apply(
-            charts.rtPressure,
-            isLeak
-              ? shape(state.rtSeries.pressure, n.basePressure, n.pressure)
-              : [...state.rtSeries.pressure],
-          );
+          apply(charts.rtFlow,[...state.rtSeries.flow]);
+          apply(charts.rtPressure,[...state.rtSeries.pressure]);
 
           const leaks = state.nodes.filter(
             (x) =>
@@ -6795,20 +6205,14 @@
               (n.status === "Bermasalah"
                 ? "border-rose-200 bg-rose-50 text-rose-800"
                 : "border-amber-200 bg-amber-50 text-amber-800");
-            note.innerHTML = `<b>Perkiraan kebocoran di ${n.id} (${n.dusun})</b>, kemungkinan ${drop > 0.3 ? "tinggi" : drop > 0.2 ? "sedang" : "rendah"}. Tekanan turun ${(drop * 100).toFixed(0)}%, air hilang sekitar ${loss.toFixed(1)} L/s (±${(loss * 3.6).toFixed(1)} m³/jam). Periksa pipa di lapangan.`;
+            note.innerHTML = `<b>Perkiraan kebocoran di ${n.id} (${amanTeks(n.dusun)})</b>, kemungkinan ${drop > 0.3 ? "tinggi" : drop > 0.2 ? "sedang" : "rendah"}. Tekanan turun ${(drop * 100).toFixed(0)}%, air hilang sekitar ${loss.toFixed(1)} L/s (±${(loss * 3.6).toFixed(1)} m³/jam). Periksa pipa di lapangan.`;
           }
         }
 
         function syncThresholdInputs() {
-          const setVal = (id, v) => {
-            const el = document.getElementById(id);
-            if (el) el.value = v;
-          };
-          setVal("th-flow-min", state.thresholds.flowNormalMin);
-          setVal("th-flow-max", state.thresholds.flowNormalMax);
-          setVal("th-flow-warn", state.thresholds.flowWarn);
-          setVal("th-press-min", state.thresholds.pressNormalMin);
-          setVal("th-press-warn", state.thresholds.pressWarnMin);
+          delete byId("threshold-config-form").dataset.edited;
+          state.thresholds = state.nodes.find(n=>n.id===byId("limit-node").value).thresholds;
+          for(const [key,id] of Object.entries(fields)) byId(id).value=state.thresholds[key];
         }
 
         // ===== Formulir penanganan peringatan =====
@@ -6847,7 +6251,7 @@
           dlg.returnValue = "";
           dlg.dataset.alert = alt.id;
           dlg.querySelector("[data-info]").textContent =
-            `${alt.nodeId} • ${alt.nodeName} (${alt.severity})`;
+            `${alt.nodeId} • ${amanTeks(alt.nodeName)} (${alt.severity})`;
           dlg.showModal();
         }
 
@@ -6855,28 +6259,10 @@
           const alt = state.alerts.find((a) => a.id === id);
           if (!alt) return;
           const tindakan = form.elements.tindakan.value;
-          alt.state = "Ditangani";
-          alt.updatedAt = nowWIB();
-          alt.handling = `${form.elements.tindakan.selectedOptions[0].text} oleh ${form.elements.petugas.value.trim() || "Petugas"}`;
-          const catatan = form.elements.catatan.value.trim();
-          if (catatan) alt.handling += `. Catatan: ${catatan}`;
-          const node = state.nodes.find((n) => n.id === alt.nodeId);
-          if (node && tindakan !== "cek") {
-            // pekerjaan selesai: node kembali ke nilai dasar dan gangguan simulasinya dihentikan
-            state.fixed = Object.assign({}, state.fixed, { [node.id]: true });
-            node.flow = Number(node.baseFlow.toFixed(2));
-            node.pressure = Number(node.basePressure.toFixed(2));
-            node.pressureMpa = Number((node.pressure * 0.1).toFixed(3));
-            node.status = classifyNode(node.flow, node.pressure);
-            node.reason = alt.handling;
-            alt.closed = true;
-          }
-          renderAll();
-          showToast(
-            `${alt.nodeId}: ${tindakan === "cek" ? "petugas dikirim ke lapangan" : "gangguan diselesaikan"}.`,
-            "success",
-          );
+          const note = form.elements.tindakan.selectedOptions[0].text+" oleh "+form.elements.petugas.value.trim()+" "+form.elements.catatan.value.trim();
+          save("handle",{id,node:alt.nodeId,mode:tindakan,note});
         }
+
 
         // Teks isian pengguna diamankan sebelum ditampilkan
         function amanTeks(t) {
@@ -6886,7 +6272,7 @@
         }
 
         function renderAlertsTab() {
-          syncThresholdInputs();
+
           const container = document.getElementById("alerts-card-list");
           if (!container) return;
 
@@ -6910,10 +6296,10 @@
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadgeClass(alt.severity)}">${alt.severity}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isHandled ? "bg-emerald-50 text-emerald-700" : "bg-[#1E222B] text-white"}">${alt.state}</span>
                   </div>
-                  <p class="text-xs font-bold text-[#1E222B] mt-1">${alt.nodeId} — ${alt.nodeName}</p>
-                  <p class="text-[11px] text-[#7C8594]">${alt.dusun}</p>
+                  <p class="text-xs font-bold text-[#1E222B] mt-1">${alt.nodeId} — ${amanTeks(alt.nodeName)}</p>
+                  <p class="text-[11px] text-[#7C8594]">${amanTeks(alt.dusun)}</p>
                 </div>
-                <span class="text-[10px] font-mono text-[#9BA3B0]">${alt.updatedAt}</span>
+                <span class="text-[11px]">Mulai ${alt.createdAt} WIB • ${alt.stage}</span>
               </div>
 
               <p class="text-[11px] font-mono text-[#4B5563] bg-white p-2.5 rounded-lg border border-[#EBEDF0]">
@@ -6960,54 +6346,33 @@
           });
         }
 
-        function buildHistorySeries(range) {
-          const count = range === "24h" ? 12 : range === "30d" ? 15 : 7;
-          const labels = [];
-          const flowArr = [];
-          const pressArr = [];
-
-          for (let i = 0; i < count; i++) {
-            labels.push(
-              range === "24h"
-                ? `${String((i * 2) % 24).padStart(2, "0")}:00`
-                : `Hari ke-${i + 1}`,
-            );
-            const fBase = state.scenario === "surge" ? 15.2 : 11.4;
-            const pBase = state.scenario === "leak" ? 2.6 : 3.7;
-            flowArr.push(
-              Number(
-                (
-                  fBase +
-                  Math.sin(i * 0.8) * 2.2 +
-                  (Math.random() - 0.5) * 1.1
-                ).toFixed(2),
-              ),
-            );
-            pressArr.push(
-              Number(
-                (
-                  pBase +
-                  Math.cos(i * 0.7) * 0.45 +
-                  (Math.random() - 0.5) * 0.15
-                ).toFixed(2),
-              ),
-            );
+        let historyData, historyVersion=0;
+        async function renderHistoryTab() {
+          const version=++historyVersion;
+          const node=byId("history-node").value, rangeKey=byId("history-range-select").value;
+          const info=byId("history-info");
+          info.textContent="Memuat…";
+          historyData=null;
+          charts.history?.destroy();
+          charts.history=null;
+          try {
+            const {rows,bucketMinutes}=await api("history&node="+encodeURIComponent(node)+"&range="+rangeKey);
+            if(version!==historyVersion) return;
+            historyData={node,range:rangeKey,labels:rows.map(r=>r[0]),flowArr:rows.map(r=>+r[1]),pressArr:rows.map(r=>+r[2])};
+            info.textContent=node+" • "+rows.length+" titik • WIB • "+(bucketMinutes?"Rata-rata "+bucketMinutes+" menit":"Sampel tersimpan");
+          } catch(error) {
+            if(version===historyVersion) info.textContent="Riwayat gagal dimuat.";
+            return;
           }
-          return { labels, flowArr, pressArr };
-        }
-
-        function renderHistoryTab() {
           if (typeof window.Chart !== "undefined") {
             const ctx = document
               .getElementById("historyTrendCanvas")
               ?.getContext("2d");
-            const range =
-              document.getElementById("history-range-select")?.value || "7d";
             const param =
               document.getElementById("history-param-select")?.value || "both";
 
             if (ctx) {
-              const data = buildHistorySeries(range);
+              const data = historyData;
               if (charts.history) charts.history.destroy();
 
               const datasets = [];
@@ -7088,7 +6453,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <span class="font-mono text-[11px] text-[#8A94A6]">${item.id} • ${item.pipeType}</span>
-                  <h4 class="font-display font-bold text-xs sm:text-sm text-[#1E222B]">${item.dusun}</h4>
+                  <h4 class="font-display font-bold text-xs sm:text-sm text-[#1E222B]">${amanTeks(item.dusun)}</h4>
                 </div>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badge}">${item.level}</span>
               </div>
@@ -7109,11 +6474,11 @@
         }
 
         function exportCsv() {
-          const range =
-            document.getElementById("history-range-select")?.value || "7d";
-          const series = buildHistorySeries(range);
+          const series = historyData;
+          if (!series?.labels.length) return showToast("Muat riwayat lokasi dahulu.","warning");
+          const range = series.node+"_"+series.range;
           const lines = [
-            "Periode,Debit_Rata_Rata_Ls,Tekanan_Rata_Rata_bar,Tekanan_MPa",
+            "Waktu_WIB,Debit_Ls,Tekanan_bar,Tekanan_MPa",
             ...series.labels.map((lbl, idx) => {
               const f = series.flowArr[idx];
               const p = series.pressArr[idx];
@@ -7193,10 +6558,10 @@
                         (r) => `
                 <div class="p-2.5 rounded-lg bg-[#F8F9FA] border border-[#EBEDF0] text-xs space-y-0.5">
                   <div class="flex justify-between gap-2">
-                    <span class="font-semibold text-[#1E222B]">${r.operator}</span>
-                    <span class="text-[10px] text-[#9BA3B0]">${r.time}</span>
+                    <span class="font-semibold text-[#1E222B]">${amanTeks(r.operator)}</span>
+                    <span class="text-[10px] text-[#9BA3B0]">${amanTeks(r.time)}</span>
                   </div>
-                  <p class="text-[11px] text-[#646D7C]">Status: <strong>${r.statusSet}</strong> — ${r.note}</p>
+                  <p class="text-[11px] text-[#646D7C]">Status: <strong>${amanTeks(r.statusSet)}</strong> — ${amanTeks(r.note)}</p>
                 </div>
               `,
                       )
@@ -7211,13 +6576,13 @@
                     <span class="font-mono text-xs font-bold text-[#1E222B]">${item.id}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${stBadge}">${item.status}</span>
                   </div>
-                  <h4 class="font-display font-bold text-sm text-[#1E222B] mt-1">${item.category} — ${item.reporter}</h4>
-                  <p class="text-xs text-[#7C8594]">${item.dusun} • <span class="font-mono">${item.contact}</span></p>
+                  <h4 class="font-display font-bold text-sm text-[#1E222B] mt-1">${amanTeks(item.category)} — ${amanTeks(item.reporter)}</h4>
+                  <p class="text-xs text-[#7C8594]">${amanTeks(item.dusun)} • <span class="font-mono">${amanTeks(item.contact)}</span></p>
                 </div>
-                <span class="text-[11px] text-[#9BA3B0]">${item.receivedAt}</span>
+                <span class="text-[11px] text-[#9BA3B0]">${amanTeks(item.receivedAt)}</span>
               </div>
 
-              <p class="text-xs text-[#4B5563] bg-[#F8F9FA] p-3 rounded-xl border border-[#EBEDF0]">${item.description}</p>
+              <p class="text-xs text-[#4B5563] bg-[#F8F9FA] p-3 rounded-xl border border-[#EBEDF0]">${amanTeks(item.description)}</p>
               <p class="text-[11px] font-mono text-[#646D7C]">Node terdekat: ${telemText}</p>
 
               <div class="space-y-1.5">
@@ -7242,7 +6607,7 @@
             .join("");
 
           container.querySelectorAll("[data-response-form]").forEach((form) => {
-            form.addEventListener("submit", (e) => {
+            form.addEventListener("submit", async (e) => {
               e.preventDefault();
               const cid = form.getAttribute("data-response-form");
               const newStatus =
@@ -7262,19 +6627,7 @@
               const target = state.complaints.find((c) => c.id === cid);
               if (!target) return;
 
-              target.status = newStatus;
-              target.responses = target.responses || [];
-              target.responses.unshift({
-                operator: "Petugas PDAM Tirta Sembada",
-                statusSet: newStatus,
-                note: noteText,
-                time: `Hari ini, ${nowWIB()}`,
-              });
-
-              persistComplaints(state.complaints);
-              renderHeaderAndKPIs();
-              renderComplaintsTab();
-              showToast(`Respons tiket ${cid} tersimpan.`, "success");
+              if(await save("reply",{key:target.key,status:newStatus,note:noteText})) renderComplaintsTab();
             });
           });
         }
@@ -7300,7 +6653,10 @@
             panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
           });
 
-          if (tabName === "alerts") renderAlertsTab();
+          if (tabName === "alerts") {
+            renderAlertsTab();
+            if (!byId("threshold-config-form").dataset.edited) syncThresholdInputs();
+          }
           if (tabName === "history") renderHistoryTab();
           if (tabName === "complaints") renderComplaintsTab();
         }
@@ -7312,8 +6668,7 @@
           renderSummaryTable();
           updateRealtimeCharts();
           if (state.activeTab === "alerts") renderAlertsTab();
-          if (state.activeTab === "history") renderHistoryTab();
-          if (state.activeTab === "complaints") renderComplaintsTab();
+
         }
 
         function populateNodeSelectDropdown() {
@@ -7323,7 +6678,7 @@
             `<option value="AVG">Rata-Rata 20 Node</option>` +
             state.nodes
               .map(
-                (n) => `<option value="${n.id}">${n.id} — ${n.dusun}</option>`,
+                (n) => `<option value="${n.id}">${n.id} — ${amanTeks(n.dusun)}</option>`,
               )
               .join("");
         }
@@ -7332,12 +6687,8 @@
           if (state.streamInterval) clearInterval(state.streamInterval);
           state.streamInterval = setInterval(() => {
             if (!state.isStreaming) return;
-            try {
-              stepSimulation();
-            } catch (err) {
-              console.warn("Siklus telemetri gagal:", err);
-            }
-          }, 3000);
+            if (!state.pending) state.pending = refresh().finally(()=>state.pending=null);
+          }, 2000);
         }
 
         function bindEvents() {
@@ -7349,6 +6700,11 @@
 
           const toggleStreamAction = () => {
             state.isStreaming = !state.isStreaming;
+            if (state.isStreaming) refresh();
+            else {
+              revision++;
+              connection("Dijeda • simulator server tetap aktif");
+            }
             renderHeaderAndKPIs();
             renderNodeDetailPanel();
             showToast(
@@ -7420,7 +6776,10 @@
             ?.addEventListener("click", () => switchTab("complaints"));
           document
             .getElementById("btn-page-export")
-            ?.addEventListener("click", exportCsv);
+            ?.addEventListener("click", async () => {
+              if(state.activeTab!=="history") await renderHistoryTab();
+              exportCsv();
+            });
 
           document
             .getElementById("btn-copy-project-summary")
@@ -7495,7 +6854,7 @@
             if (e.key === "Enter") {
               const q = searchInput.value.trim().toLowerCase();
               const hitNode = state.nodes.some((n) =>
-                `${n.id} ${n.name} ${n.dusun}`.toLowerCase().includes(q),
+                `${n.id} ${amanTeks(n.name)} ${amanTeks(n.dusun)}`.toLowerCase().includes(q),
               );
               if (
                 q &&
@@ -7607,71 +6966,30 @@
             .getElementById("rt-chart-node-select")
             ?.addEventListener("change", () => {
               state.rtSeries = { labels: [], flow: [], pressure: [] };
-              for (let i = 0; i < 6; i++) pushRtPoint();
+              pushRtPoint();
               updateRealtimeCharts();
             });
 
-          // Threshold form
-          document
-            .getElementById("threshold-config-form")
-            ?.addEventListener("submit", (e) => {
-              e.preventDefault();
-              const fMin = parseFloat(
-                document.getElementById("th-flow-min")?.value,
-              );
-              const fMax = parseFloat(
-                document.getElementById("th-flow-max")?.value,
-              );
-              const fWarn = parseFloat(
-                document.getElementById("th-flow-warn")?.value,
-              );
-              const pMin = parseFloat(
-                document.getElementById("th-press-min")?.value,
-              );
-              const pWarn = parseFloat(
-                document.getElementById("th-press-warn")?.value,
-              );
+          byId("history-node").onchange=renderHistoryTab;
+          byId("history-refresh").onclick=renderHistoryTab;
+          byId("demo-node").onchange=showMode;
+          byId("demo-controls").onsubmit=e=>{
+            e.preventDefault();
+            save("simulation",{node:byId("demo-node").value,mode:byId("demo-mode").value});
+          };
+          byId("limit-node").onchange=syncThresholdInputs;
+          byId("threshold-config-form").oninput=e=>{
+            if(e.target.id!=="limit-node") e.currentTarget.dataset.edited="yes";
+          };
+          byId("threshold-config-form").onsubmit=async e=>{
+            e.preventDefault();
+            const limits=Object.fromEntries(Object.entries(fields).map(([key,id])=>[key,byId(id).valueAsNumber]));
+            if(await save("thresholds",{node:byId("limit-node").value,...limits})) syncThresholdInputs();
+          };
+          byId("btn-reset-thresholds").onclick=async ()=>{
+            if(await save("thresholds",{node:byId("limit-node").value,...DEFAULT_THRESHOLDS})) syncThresholdInputs();
+          };
 
-              if (
-                [fMin, fMax, fWarn, pMin, pWarn].some(
-                  (v) => Number.isNaN(v) || v < 0,
-                )
-              ) {
-                showToast("Masukkan nilai ambang batas yang valid.", "error");
-                return;
-              }
-
-              state.thresholds = {
-                flowNormalMin: fMin,
-                flowNormalMax: fMax,
-                flowWarn: fWarn,
-                pressNormalMin: pMin,
-                pressNormalMax: state.thresholds.pressNormalMax,
-                pressWarnMin: pWarn,
-              };
-
-              state.nodes = state.nodes.map((n) => ({
-                ...n,
-                status: classifyNode(n.flow, n.pressure, state.thresholds),
-              }));
-              syncAlerts();
-              renderAll();
-              showToast("Ambang batas disimpan & dievaluasi ulang.", "success");
-            });
-
-          document
-            .getElementById("btn-reset-thresholds")
-            ?.addEventListener("click", () => {
-              state.thresholds = { ...DEFAULT_THRESHOLDS };
-              syncThresholdInputs();
-              state.nodes = state.nodes.map((n) => ({
-                ...n,
-                status: classifyNode(n.flow, n.pressure, state.thresholds),
-              }));
-              syncAlerts();
-              renderAll();
-              showToast("Ambang batas dikembalikan ke default.", "info");
-            });
 
           document.querySelectorAll(".alert-filter-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -7728,21 +7046,25 @@
           setInterval(update, 1000);
         }
 
-        function init() {
-          state.nodes = createInitialNodes();
-          state.complaints = loadSavedComplaints();
-          populateNodeSelectDropdown();
-
-          for (let i = 0; i < 6; i++) {
-            pushRtPoint();
+        async function init() {
+          const warning = document.createElement("div");
+          warning.id="server-warning";
+          warning.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#991b1b;color:white;padding:10px 18px;border-radius:12px;z-index:99999;font-size:13px";
+          warning.textContent="Menghubungkan ke server AMAN…";
+          document.body.appendChild(warning);
+          if(location.protocol==="file:") {
+            warning.textContent="Buka AMAN melalui web server, misalnya http://127.0.0.1:8077/";
+            return;
           }
-          syncAlerts();
-          initRealtimeCharts();
-          renderAll();
+          if(!await refresh()) {
+            setTimeout(()=>{warning.remove();init();},3000);
+            return;
+          }
           bindEvents();
           startClock();
           startTimers();
         }
+
 
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", init);
@@ -10749,38 +10071,7 @@
           }
         });
 
-        // Freshness sync strip tied to live clock & stream state
-        var syncEl = document.getElementById("aman-last-sync");
-        var dotEl = document.getElementById("aman-sync-dot");
-        var clockEl = document.getElementById("live-clock");
-        var streamTextEl = document.getElementById("header-stream-text");
-        function updateSyncStrip() {
-          if (!syncEl) return;
-          var paused =
-            streamTextEl && /jeda/i.test(streamTextEl.textContent || "");
-          var timeStr = clockEl ? (clockEl.textContent || "").trim() : "";
-          syncEl.textContent = paused
-            ? "Aliran dijeda • " + timeStr
-            : "Sinkron langsung • " + timeStr;
-          if (dotEl) {
-            dotEl.className = paused
-              ? "w-2 h-2 rounded-full bg-amber-500 shrink-0"
-              : "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
-          }
-        }
-        if (clockEl)
-          new MutationObserver(updateSyncStrip).observe(clockEl, {
-            childList: true,
-            characterData: true,
-            subtree: true,
-          });
-        if (streamTextEl)
-          new MutationObserver(updateSyncStrip).observe(streamTextEl, {
-            childList: true,
-            characterData: true,
-            subtree: true,
-          });
-        updateSyncStrip();
+
       })();
     </script>
     <script id="search-icon-gap">

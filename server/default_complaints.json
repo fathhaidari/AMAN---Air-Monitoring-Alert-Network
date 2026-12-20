@@ -1,0 +1,52 @@
+[
+  {
+    "id": "KLH-2026-101",
+    "reporter": "Hendra Wijaya",
+    "dusun": "Dusun Boyong (RT 03/RW 06)",
+    "contact": "0813-2890-4412",
+    "nearestNode": "AMAN-04",
+    "category": "Tekanan Lemah",
+    "description": "Tekanan air di rumah turun sejak pukul 06.15 WIB, kran lantai atas tidak mengalir lancar.",
+    "receivedAt": "Hari ini, 06:42 WIB",
+    "status": "Sedang Ditangani",
+    "responses": [
+      {
+        "operator": "Operator Unit Pakem/Kaliurang",
+        "statusSet": "Sedang Ditangani",
+        "note": "Data node AMAN-04 menunjukkan tekanan turun. Regu lapangan ditugaskan mengecek katup distribusi Boyong.",
+        "time": "Hari ini, 06:55 WIB"
+      }
+    ]
+  },
+  {
+    "id": "KLH-2026-102",
+    "reporter": "Siti Aminah",
+    "dusun": "Dusun Bantarjo (RT 04/RW 11)",
+    "contact": "0857-4321-8890",
+    "nearestNode": "AMAN-14",
+    "category": "Indikasi Kebocoran Pipa",
+    "description": "Terlihat rembesan air bersih di sisi jalan dekat saluran irigasi Bantarjo.",
+    "receivedAt": "Hari ini, 08:15 WIB",
+    "status": "Menunggu Respons",
+    "responses": []
+  },
+  {
+    "id": "KLH-2026-103",
+    "reporter": "Prasetyo Nugroho",
+    "dusun": "Dusun Hargobinangun (RT 01/RW 02)",
+    "contact": "0821-3677-1902",
+    "nearestNode": "AMAN-15",
+    "category": "Aliran Terganggu",
+    "description": "Aliran sempat tersendat kemarin sore, namun sekarang aliran sudah kembali normal.",
+    "receivedAt": "Kemarin, 17:20 WIB",
+    "status": "Selesai",
+    "responses": [
+      {
+        "operator": "Admin Pelayanan PDAM",
+        "statusSet": "Selesai",
+        "note": "Pengecekan katup cabang AMAN-15 selesai dan tekanan kembali stabil.",
+        "time": "Kemarin, 18:15 WIB"
+      }
+    ]
+  }
+]

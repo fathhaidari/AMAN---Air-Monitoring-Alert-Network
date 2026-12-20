@@ -1,0 +1,18 @@
+[Unit]
+Description=AMAN telemetry simulator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=www-data
+WorkingDirectory=/opt/aman
+EnvironmentFile=/etc/aman.env
+ExecStart=/usr/bin/php /opt/aman/server/simulator.php
+Restart=always
+RestartSec=4
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+
