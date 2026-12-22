@@ -1,0 +1,62 @@
+﻿services:
+  aman-db:
+    image: mariadb:11
+    container_name: aman-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+      MARIADB_DATABASE: db_aman
+      MARIADB_USER: aman_user
+      MARIADB_PASSWORD: aman_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - aman_db_data:/var/lib/mysql
+      - ./docs/erd/01_skema.sql:/docker-entrypoint-initdb.d/01_skema.sql:ro
+      - ./docs/erd/02_data.sql:/docker-entrypoint-initdb.d/02_data.sql:ro
+    networks:
+      ithacanet:
+        ipv4_address: 172.28.0.2
+
+  aman-web:
+    image: php:8.2-apache
+    container_name: aman-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./amanProject:/var/www/html/amanProject
+      - ./server:/var/www/html/server
+    command: >
+      bash -c "docker-php-ext-install mysqli pdo pdo_mysql && apache2-foreground"
+    depends_on:
+      - aman-db
+    networks:
+      ithacanet:
+        ipv4_address: 172.28.0.3
+
+  nagios:
+    image: jasonrivers/nagios:latest
+    container_name: nagios_container
+    restart: unless-stopped
+    ports:
+      - "8082:80"
+    volumes:
+      - ./infrastructure/nagios/aman-db.cfg:/opt/nagios/etc/conf.d/aman-db.cfg:ro
+    depends_on:
+      - aman-db
+      - aman-web
+    networks:
+      ithacanet:
+        ipv4_address: 172.28.0.4
+
+volumes:
+  aman_db_data:
+
+networks:
+  ithacanet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+

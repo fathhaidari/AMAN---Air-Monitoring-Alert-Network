@@ -1,18 +1,35 @@
-# Topologi Jaringan & Rencana Monitoring — AMAN (Tim Ithaca)
+# Topologi Jaringan & Monitoring Infrastruktur — AMAN
 
-- **Lingkup Proyek:** Pemantauan debit dan tekanan air pada 20 titik (di luar cakupan: prediksi kimiawi & billing PDAM).
-- **Peran SJK:** Zerga Naufal Arkaan (Network Engineer).
+Dokumen ini menjelaskan arsitektur jaringan lokal berbasis Docker untuk pengujian basis data dan pemantauan infrastruktur pada proyek **AMAN (Air Monitoring Alert Network)**.
 
-## Lingkungan Validasi Lokal (Docker PoC)
-- **Jaringan Bridge:** `ithacanet` (`172.20.0.0/16`)
-- **Basis Data (`aman-db`):** `172.20.0.2` (`mariadb:11`), skema `docs/erd/aman_schema.sql` memuat database `db_aman` dengan 6 tabel:
-  - `Laporan_Gangguan`, `Node_Sensor`, `Pembacaan_Sensor`, `Pengguna`, `Peringatan_Dini`, `Zona_Distribusi`
-- **Monitoring (`nagios_container`):** `172.20.0.3` (Nagios Core 4.5.12), konfigurasi objek `/opt/nagios/etc/objects/aman-db.cfg`
-- **Hasil Validasi:**
-  - `check_tcp -H 172.20.0.2 -p 3306`: `TCP OK`
-  - Pre-flight check (`nagios -v`): `0 Warnings`, `0 Errors` (`3 hosts`, `8 services`)
-  - UI Nagios (`http://localhost:8081/nagios/`): host `aman-db` `UP`, layanan `MariaDB Port 3306` dan `PING` `OK`
-  
-## Catatan Sinkronisasi Repo & Kendala
-- Fork/commit langsung di UI GitHub sempat gagal (`An unexpected error occurred`) dan akses tulis ke `fathhaidari/AMAN---Air-Monitoring-Alert-Network` masih menunggu undangan collaborator dari Fath.
-- File ini disimpan lokal sebagai bahan P26 dan akan di-push/PR setelah akses repositori aktif.
+## 1. Ringkasan Lingkungan
+* **Jaringan Docker:** `ithacanet` (subnet `172.20.0.0/16`)
+* **Basis Data:** MariaDB / MySQL (`db_aman`, port `3306`, 6 tabel)
+* **Monitoring:** Nagios Core `4.5.12`
+* **Status Pre-flight Nagios:** `nagios -v` — 0 error (3 hosts, 8 services)
+* **Uji Konektivitas DB:** `check_tcp` ke port `3306` (`TCP OK`)
+
+## 2. Pemetaan Komponen & Repository
+Dokumentasi dan skrip terkait di dalam repositori `fathhaidari/AMAN---Air-Monitoring-Alert-Network`:
+* **Frontend & API Lokal:** `amanProject/AMAN_PROJECT.html`, `amanProject/api/index.php`
+* **Backend, Seed & Simulator:** `server/core.php`, `server/install.php`, `server/simulator.php`, `server/nodes_seed.json`, `server/nm_latlng.json`, `server/default_complaints.json`
+* **Skema Basis Data (ERD):** `docs/erd/01_skema.sql`, `docs/erd/02_data.sql`, `docs/erd/03_query.sql`, `docs/erd/AMAN Schema.png`
+* **Infrastruktur & Skrip Demo:** `infrastructure/aman.cfg` (bawaan repo), `infrastructure/aman.conf`, `infrastructure/aman.service`, `infrastructure/apache-local.ps1`, `infrastructure/monitor-local.sh`, `infrastructure/setup.sh`, `infrastructure/status-local.py`, `infrastructure/virtualbox.ps1`, `demo.ps1`, `Mulai-AMAN.cmd`, `Mulai-VirtualBox.cmd`
+* **Pengujian:** `tests/smoke.mjs`
+
+> **Catatan:** File konfigurasi Nagios khusus container Docker lokal (`aman-db.cfg`) disimpan terpisah agar tidak menimpa `infrastructure/aman.cfg` bawaan tim.
+
+## 3. Arsitektur Topologi (Lokal)
+
+```text
+[ Host Windows / Browser ]
+        |
+        +---> [http://127.0.0.1:5500/amanProject/AMAN_PROJECT.html](http://127.0.0.1:5500/amanProject/AMAN_PROJECT.html)  (Frontend / Live Server)
+        +---> http://localhost:8000/docs/network-topology.md       (aman-docs / Nginx Alpine)
+        +---> http://localhost/nagios                              (Nagios Core 4.5.12)
+        |
+[ Docker Bridge Network: ithacanet (172.20.0.0/16) ]
+        |
+        +--- nagios_container  (Monitoring host & service: PING, HTTP, TCP 3306)
+        +--- aman-db           (MariaDB/MySQL port 3306 — skema db_aman, 6 tabel)
+        +--- webserver         (Web / PHP API layanan AMAN)
