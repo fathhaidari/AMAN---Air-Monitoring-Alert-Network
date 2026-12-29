@@ -1,35 +1,14 @@
-# Topologi Jaringan & Monitoring Infrastruktur — AMAN
+# Topologi Docker AMAN
 
-Dokumen ini menjelaskan arsitektur jaringan lokal berbasis Docker untuk pengujian basis data dan pemantauan infrastruktur pada proyek **AMAN (Air Monitoring Alert Network)**.
+Docker Compose membuat jaringan internal antar-container. Akses dari laptop dibatasi ke loopback.
 
-## 1. Ringkasan Lingkungan
-* **Jaringan Docker:** `ithacanet` (subnet `172.20.0.0/16`)
-* **Basis Data:** MariaDB / MySQL (`db_aman`, port `3306`, 6 tabel)
-* **Monitoring:** Nagios Core `4.5.12`
-* **Status Pre-flight Nagios:** `nagios -v` — 0 error (3 hosts, 8 services)
-* **Uji Konektivitas DB:** `check_tcp` ke port `3306` (`TCP OK`)
+| Container | Fungsi | Akses |
+| --- | --- | --- |
+| aman-web | Apache dan PHP 8.3 menyajikan halaman warga, admin dan API | http://127.0.0.1:8088/ |
+| aman-db | MariaDB 11.4 menyimpan enam tabel db_aman | db:3306 di jaringan Docker |
+| aman-simulator | PHP menghasilkan pembacaan 20 node setiap sekitar tiga detik | Mengakses db:3306 |
+| aman-nagios | Nagios Core memantau web, database dan layanannya sendiri | http://127.0.0.1:8089/nagios/ |
 
-## 2. Pemetaan Komponen & Repository
-Dokumentasi dan skrip terkait di dalam repositori `fathhaidari/AMAN---Air-Monitoring-Alert-Network`:
-* **Frontend & API Lokal:** `amanProject/AMAN_PROJECT.html`, `amanProject/api/index.php`
-* **Backend, Seed & Simulator:** `server/core.php`, `server/install.php`, `server/simulator.php`, `server/nodes_seed.json`, `server/nm_latlng.json`, `server/default_complaints.json`
-* **Skema Basis Data (ERD):** `docs/erd/01_skema.sql`, `docs/erd/02_data.sql`, `docs/erd/03_query.sql`, `docs/erd/AMAN Schema.png`
-* **Infrastruktur & Skrip Demo:** `infrastructure/aman.cfg` (bawaan repo), `infrastructure/aman.conf`, `infrastructure/aman.service`, `infrastructure/apache-local.ps1`, `infrastructure/monitor-local.sh`, `infrastructure/setup.sh`, `infrastructure/status-local.py`, `infrastructure/virtualbox.ps1`, `demo.ps1`, `Mulai-AMAN.cmd`, `Mulai-VirtualBox.cmd`
-* **Pengujian:** `tests/smoke.mjs`
+Browser mengirim permintaan ke API PHP. PHP membaca dan menulis MariaDB melalui PDO. Nagios memeriksa tiga host dan lima layanan, termasuk respons API dan koneksi TCP database.
 
-> **Catatan:** File konfigurasi Nagios khusus container Docker lokal (`aman-db.cfg`) disimpan terpisah agar tidak menimpa `infrastructure/aman.cfg` bawaan tim.
-
-## 3. Arsitektur Topologi (Lokal)
-
-```text
-[ Host Windows / Browser ]
-        |
-        +---> [http://127.0.0.1:5500/amanProject/AMAN_PROJECT.html](http://127.0.0.1:5500/amanProject/AMAN_PROJECT.html)  (Frontend / Live Server)
-        +---> http://localhost:8000/docs/network-topology.md       (aman-docs / Nginx Alpine)
-        +---> http://localhost/nagios                              (Nagios Core 4.5.12)
-        |
-[ Docker Bridge Network: ithacanet (172.20.0.0/16) ]
-        |
-        +--- nagios_container  (Monitoring host & service: PING, HTTP, TCP 3306)
-        +--- aman-db           (MariaDB/MySQL port 3306 — skema db_aman, 6 tabel)
-        +--- webserver         (Web / PHP API layanan AMAN)
+Konfigurasi tersedia di [Compose](../compose.yaml), [Dockerfile](../infrastructure/Dockerfile) dan [Nagios](../infrastructure/docker-nagios.cfg). Ikuti [panduan deployment](DEPLOYMENT.md) untuk demo.

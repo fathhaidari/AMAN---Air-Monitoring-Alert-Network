@@ -2,8 +2,10 @@
 // Only run against a dedicated AMAN database.
 require __DIR__.'/core.php';
 $db = db();
-$schema = file_get_contents(__DIR__.'/../docs/erd/aman_schema.sql');
-$schema = substr($schema, strpos($schema,'-- 1.'));
+$schema = file_get_contents(__DIR__.'/../docs/erd/01_skema.sql');
+$start = strpos($schema, '-- 1.');
+if ($start === false) throw new RuntimeException('Missing schema marker');
+$schema = substr($schema, $start);
 $schema = str_replace('CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS ', $schema);
 foreach (explode(';',$schema) as $q) if (trim($q)) $db->exec($q);
 function extendTable(PDO $db,string $table,array $fields):void {

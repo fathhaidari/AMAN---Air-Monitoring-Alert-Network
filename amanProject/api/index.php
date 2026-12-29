@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__,2).'/server/core.php';
+require dirname(__DIR__,2).'/server/accounts.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 ini_set('display_errors','0');
@@ -17,7 +18,7 @@ function number(mixed $v):float {
     check((is_float($v)||is_int($v)) && $v>=0 && $v<=99999);
     return round($v,2);
 }
-function snapshot(PDO $db):array {
+function snapshot(PDO $db,?int $owner=null):array {
     $nodes = sensors($db);
     foreach ($nodes as &$n) {
         $r = sql($db,'SELECT *, UNIX_TIMESTAMP(waktu_catat) AS ts FROM Pembacaan_Sensor WHERE id_node=? ORDER BY id_pembacaan DESC LIMIT 1',[$n['key']])->fetch();
@@ -43,16 +44,16 @@ function snapshot(PDO $db):array {
             'state'=>$closed?'Ditangani':'Aktif','closed'=>$closed,'stage'=>$a['status_penanganan'],
             'createdAt'=>$a['waktu_peringatan'],'updatedAt'=>$a['updated_at']];
     }
-    $complaints = [];
-    foreach ($db->query('SELECT id_laporan,demo FROM Laporan_Gangguan WHERE demo IS NOT NULL ORDER BY id_laporan') as $row)
-        $complaints[] = ['key'=>$row['id_laporan']] + json_decode($row['demo'],true);
+    $complaints = reports($db,$owner);
+    if ($owner!==null) foreach ($alerts as &$alert) unset($alert['handling']);
     return ['nodes'=>array_values($nodes),'alerts'=>$alerts,'complaints'=>$complaints,'now'=>time()];
 }
 
 try {
     $action = $_GET['action'] ?? 'dashboard';
     $db = db();
-    $db->beginTransaction();
+    $body = $action==='health' && $_SERVER['REQUEST_METHOD']==='GET' ? [] : authorize($db,$action);
+    if (!$db->inTransaction()) $db->beginTransaction();
     if ($_SERVER['REQUEST_METHOD']==='GET') {
         if ($action==='health') {
             $s = $db->query("SELECT COUNT(*) AS total, MAX(COALESCE(TIMESTAMPDIFF(SECOND,
@@ -76,9 +77,6 @@ try {
         check($action==='dashboard');
         respond(snapshot($db));
     }
-    check($_SERVER['REQUEST_METHOD']==='POST' && ($_SERVER['HTTP_X_AMAN']??'')==='dashboard');
-    $body = json_decode(file_get_contents('php://input'),true,16,JSON_THROW_ON_ERROR);
-    check(is_array($body));
     if ($action==='reply') {
         $note = trim($body['note']??'');
         $stage = ['Selesai'=>'Selesai','Menunggu Respons'=>'Menunggu','Sedang Ditangani'=>'Diverifikasi'][$body['status']??'']??null;

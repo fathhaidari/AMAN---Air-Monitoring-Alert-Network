@@ -1,0 +1,8 @@
+*
+!server/
+!amanProject/
+!docs/
+docs/*
+!docs/erd/
+docs/erd/*
+!docs/erd/01_skema.sql

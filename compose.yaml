@@ -1,0 +1,52 @@
+name: aman-local
+services:
+  db:
+    image: mariadb:11.4
+    container_name: aman-db
+    environment:
+      MARIADB_DATABASE: db_aman
+      MARIADB_USER: aman
+      MARIADB_PASSWORD: ${DB_PASS:?}
+      MARIADB_ROOT_PASSWORD: ${ROOT_PASS:?}
+    volumes:
+      - data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb --protocol=tcp -h127.0.0.1 -uaman -p$$MARIADB_PASSWORD db_aman -e 'SELECT 1'"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+  web:
+    image: aman-local:php83
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile
+    container_name: aman-web
+    environment: &api
+      AMAN_HOST: db
+      AMAN_PASSWORD: ${DB_PASS:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:8088:80"]
+    restart: unless-stopped
+  simulator:
+    image: aman-local:php83
+    container_name: aman-simulator
+    environment: *api
+    command: php server/simulator.php
+    depends_on: [web]
+    restart: unless-stopped
+  nagios:
+    image: jasonrivers/nagios@sha256:fee9cd6a2933e790dde613d70c3a603f96978d65fa6bbc3d617fce807e00f2e2
+    container_name: aman-nagios
+    environment:
+      NAGIOSADMIN_USER: nagiosadmin
+      NAGIOSADMIN_PASS: ${NAGIOS_PASS:?}
+    volumes:
+      - ./infrastructure/docker-nagios.cfg:/tmp/aman.cfg:ro
+    command: ["sh", "-c", "cp /tmp/aman.cfg /opt/nagios/etc/objects/localhost.cfg && exec /usr/local/bin/start_nagios"]
+    ports: ["127.0.0.1:8089:80"]
+    depends_on: [web]
+    restart: unless-stopped
+volumes:
+  data:

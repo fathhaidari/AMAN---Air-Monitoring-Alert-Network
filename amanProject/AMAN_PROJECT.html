@@ -4034,6 +4034,7 @@
             cache:"no-store", signal:AbortSignal.timeout?.(8000),
             ...(body ? {method:"POST",headers:{"Content-Type":"application/json","X-AMAN":"dashboard"},body:JSON.stringify(body)} : {})
           });
+          if ([401,403].includes(response.status)) location.replace('./');
           const data = await response.json();
           if (!response.ok) throw Error(data.error || "Permintaan gagal");
           return data;
@@ -6583,6 +6584,7 @@
               </div>
 
               <p class="text-xs text-[#4B5563] bg-[#F8F9FA] p-3 rounded-xl border border-[#EBEDF0]">${amanTeks(item.description)}</p>
+                 ${item.photo ? '<a target="_blank" rel="noopener" href="api/index.php?action=photo&id='+Number(item.key)+'">Lihat foto bukti</a>' : ''}
               <p class="text-[11px] font-mono text-[#646D7C]">Node terdekat: ${telemText}</p>
 
               <div class="space-y-1.5">
@@ -7060,6 +7062,11 @@
             setTimeout(()=>{warning.remove();init();},3000);
             return;
           }
+          const logout=document.createElement('button');
+          logout.textContent='Keluar admin';
+          logout.style.cssText='position:fixed;right:16px;bottom:14px;z-index:55;padding:8px 14px;border-radius:12px;background:#15364a;color:white;font-size:13px';
+          logout.onclick=async()=>{await api('logout',{});location.replace('./')};
+          document.body.append(logout);
           bindEvents();
           startClock();
           startTimers();

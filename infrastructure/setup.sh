@@ -41,7 +41,7 @@ SQL
     set +a
     install -d /opt/aman/docs/erd
     cp -R amanProject server /opt/aman/
-    cp docs/erd/aman_schema.sql /opt/aman/docs/erd/
+    cp docs/erd/01_skema.sql /opt/aman/docs/erd/
     php /opt/aman/server/install.php
     install -m 600 /dev/null /etc/apache2/conf-available/aman-env.conf
     sed -E 's/^([^=]+)=(.*)$/SetEnv \1 \2/' /etc/aman.env >/etc/apache2/conf-available/aman-env.conf
