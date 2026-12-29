@@ -6,7 +6,7 @@ Aplikasi web untuk memantau debit dan tekanan air pada jaringan pipa distribusi 
 
 ## Menjalankan AMAN
 
-Di Windows, jalankan Docker Desktop dengan Linux containers dan klik dua kali **Mulai-Docker.cmd**. Buka http://127.0.0.1:8088/ untuk masuk atau mendaftar.
+Di Windows, jalankan Docker Desktop dengan Linux containers dan klik dua kali **AMAN.cmd**, lalu pilih **1**. Buka http://127.0.0.1:8088/ untuk masuk atau mendaftar.
 
 Buka [panduan demo PABW dan deployment SJK](docs/DEPLOYMENT.md) untuk menjalankan Apache, PHP, basis data, simulator 20 titik dan Nagios. Dashboard mengambil pembacaan dari server setiap dua detik. Gunakan alamat HTTP agar API dapat diakses.
 
