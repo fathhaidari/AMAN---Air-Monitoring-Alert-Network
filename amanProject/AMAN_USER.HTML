@@ -5333,10 +5333,6 @@ addEventListener('load',function(){
   var terlihat=true;
   new IntersectionObserver(function(e){terlihat=e[0].isIntersecting;if(terlihat)mulai();}).observe(face);
   function mulai(){if(!jalan){jalan=true;lalu=performance.now();requestAnimationFrame(langkah);}}
-  addEventListener('scroll',function(){
-    var d=scrollY-lama;lama=scrollY;
-    dorong=Math.max(-45,Math.min(32,dorong+d*.25));mulai();
-  },{passive:true});
   new MutationObserver(mulai).observe(box,{attributes:true,attributeFilter:['class']});
   mulai();
 });
@@ -5729,25 +5725,7 @@ if(s)s.animate([{translate:'0 0'},{translate:'0 4px',offset:.14},{translate:'0 -
 var a=face.animate([{translate:'0 0',scale:'1 1'},{translate:'0 4px',scale:'1.07 .92',offset:.14},{translate:'0 -46px',scale:'.95 1.06',offset:.52},{translate:'0 0',scale:'1 1',offset:.9},{translate:'0 0',scale:'1 1'}],{duration:850,easing:'ease-in-out',id:'lompat-air'});
 a.onfinish=function(){if(fase==='diam'&&y>-4)box.dispatchEvent(new Event('aman:ciprat'));};
 }
-var lompatT=performance.now()+800,syLalu;
-/* ikut arah guliran, tetap di dalam banner: gulir ke atas naik, gulir ke bawah turun ke air */
-syLalu=window.scrollY;var arah=0;
-addEventListener('scroll',function(){
-var sy=window.scrollY,d=sy-syLalu;
-if(Math.abs(d)<12)return;
-syLalu=sy;
-var baru=d>0?1:-1,now=performance.now();
-if(!box.offsetWidth||fase==='pegang')return;
-jeda=Math.max(jeda,now+6000);
-if(baru===arah&&(fase==='pindah'||Math.abs(y-tuju.y)<20))if(Math.abs(y-(baru>0?0:tuju.y))<30)return;
-arah=baru;
-var r=box.getBoundingClientRect(),b={minY:Math.min(0,64-box.offsetTop)};
-/* saat naik, berhenti di bagian banner yang masih terlihat */
-var atas=Math.min(0,Math.max(b.minY,90-(r.top-y)));
-asal={x:x,y:y};tuju={x:x,y:baru>0?0:atas};mulaiT=now;dalam=0;fase='pindah';lama=.8;
-berhentiGestur();
-box.dispatchEvent(new Event('aman:pindah'));
-},{passive:true,capture:true});
+var lompatT=performance.now()+800;
 requestAnimationFrame(frame);
 });
 </script>
